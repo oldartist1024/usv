@@ -118,3 +118,20 @@ REPORTS_DIR = "reports"
 DEFAULT_REPORT_DURATION_SECONDS = 30
 MAX_REPORT_DURATION_SECONDS = 120
 REPORT_SAMPLE_INTERVAL_SECONDS = 2
+
+MONITORING_REPORTS_DIR = "reports/monitoring"
+MONITORING_SAMPLE_INTERVAL_SECONDS = 2
+MONITORING_SAMPLE_TIMEOUT_SECONDS = 2
+THRUSTER_TOPICS = [
+    "/cora/thrusters/left_thrust_cmd",
+    "/cora/thrusters/right_thrust_cmd",
+]
+MONITORING_TOPICS = [
+    ODOM_TOPIC,
+    CMD_VEL_TOPIC,
+    MOVE_BASE_STATUS_TOPIC,
+    "/move_base/NavfnROS/plan",
+    "/move_base/TrajectoryPlannerROS/local_plan",
+    SCAN_TOPIC,
+    *THRUSTER_TOPICS,
+]

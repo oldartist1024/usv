@@ -81,7 +81,12 @@ usv_prompts = RobotSystemPrompts(
         "'生成实验报告', '记录本次实验', '评价本次行驶过程', '分析这次运行效果', "
         "'保存报告', or '生成本次运行报告'. If the user only says '去A点', "
         "'返回dock', or '去坐标x=100 y=50', send the goal only and do not generate "
-        "a report. Be explicit when ROS master is not running or a command fails."
+        "a report. If the user says '开始智能监控', '开始监控', '监控一下无人艇', "
+        "or '帮我盯着运行状态', call start_intelligent_monitoring. If the user "
+        "says '停止智能监控', '停止监控', '结束监控', or '生成监控报告', call "
+        "stop_intelligent_monitoring. Intelligent monitoring is continuous "
+        "sampling; system health check is a one-time inspection. Be explicit "
+        "when ROS master is not running or a command fails."
     ),
     mission_and_objectives=(
         "Validate the path: natural language input -> ROSA Agent -> DeepSeek "

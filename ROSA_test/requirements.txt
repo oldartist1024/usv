@@ -4,3 +4,4 @@ langchain-core==0.3.86
 langchain-openai==0.3.35
 python-dotenv==1.2.1
 PyYAML==6.0.1
+PyQt5==5.15.11

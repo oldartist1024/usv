@@ -16,6 +16,7 @@ import yaml
 import ros_interface_config as config
 from ros_cli_bridge import echo_once, list_nodes, list_services, list_topics, publish_once, topic_hz
 from navigation_report import generate_navigation_report
+from monitoring_manager import monitoring_manager
 
 
 AVAILABLE_POINTS = tuple(config.WAYPOINTS.keys())
@@ -859,6 +860,31 @@ def run_navigation_with_report(
     return generate_navigation_report(target=target, duration_seconds=duration_seconds)
 
 
+@tool
+def start_intelligent_monitoring() -> str:
+    """Start continuous intelligent monitoring in a background thread.
+
+    Use this when the user says "开始智能监控", "开始监控", "监控一下无人艇", or
+    "帮我盯着运行状态". This is not a one-time health check.
+    """
+
+    return monitoring_manager.start()
+
+
+@tool
+def stop_intelligent_monitoring() -> str:
+    """Stop continuous intelligent monitoring and generate a Markdown report."""
+
+    return monitoring_manager.stop()
+
+
+@tool
+def get_monitoring_status() -> str:
+    """Return whether intelligent monitoring is running and its sample count."""
+
+    return monitoring_manager.status_text()
+
+
 USV_TOOLS = [
     list_ros_topics,
     list_ros_nodes,
@@ -880,6 +906,9 @@ USV_TOOLS = [
     move_forward_short,
     return_home,
     run_navigation_with_report,
+    start_intelligent_monitoring,
+    stop_intelligent_monitoring,
+    get_monitoring_status,
     list_available_points,
     list_available_routes,
     simulate_query_usv_status,
