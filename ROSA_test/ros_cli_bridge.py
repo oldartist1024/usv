@@ -80,6 +80,14 @@ def topic_info(topic_name: str) -> str:
     return run_ros_command(f"rostopic info {shlex.quote(topic_name)}", timeout=5)
 
 
+def topic_hz(topic_name: str, duration: int = 5) -> str:
+    """Measure topic frequency for a short bounded duration."""
+
+    quoted = shlex.quote(topic_name)
+    safe_duration = max(2, min(int(duration), 15))
+    return run_ros_command(f"timeout {safe_duration} rostopic hz {quoted}", timeout=safe_duration + 2)
+
+
 def echo_once(topic_name: str, timeout: int = 5) -> str:
     """Return a single message from a ROS topic."""
 

@@ -26,6 +26,8 @@ natural language input
   `rosservice` commands after sourcing ROS environments.
 - `ros_interface_config.py`: central topic, message type, waypoint, and safety
   configuration.
+- `navigation_report.py`: sends a requested target and writes bounded Markdown
+  navigation experiment reports under `reports/`.
 - `usv_tools.py`: ROS CLI tools plus clearly named `simulate_*` fallback tools.
 - `usv_prompts.py`: ROSA robot-specific system prompts.
 - `test_ros_cli_bridge.py`: direct bridge smoke test without ROSA.
@@ -149,12 +151,15 @@ ROSA tool mapping:
 - Node query: `list_ros_nodes`
 - Service query: `list_ros_services`
 - Runtime status: `query_usv_runtime_status`
-- Go to waypoint: `send_goal_to_point`
+- System health report: `check_usv_system_health`
+- Go to waypoint: `send_goal_to_point`, `send_goal_to_named_point`
+- Go to map XY: `send_goal_to_xy`
 - Move forward/backward by distance: `move_forward_distance`,
-  `move_backward_distance`
+  `move_backward_distance`, `move_forward_safe`, `move_backward_safe`
 - Return home/dock: `return_home`
-- Stop: `stop_usv_motion`
+- Stop: `stop_usv_motion`, `stop_usv_safely`
 - Conservative forward test: `move_forward_short`
+- Navigation report on explicit request: `run_navigation_with_report`
 
 ## Run With ROS
 
@@ -198,11 +203,23 @@ Try:
 当前有哪些 ROS node？
 查看无人艇运行状态
 停止无人艇
-前进一下
-往前开10米
-后退5米
+前进
+往前开
+直着往前开
+前进一点
+往前多开一点
+前进 200 米
+前进 1000 米
+后退
+倒着开
+后退 50 米
 去 A 点
+去 B 点
 返回 dock
+去坐标 x=100 y=50
+帮我检查当前无人艇系统是否正常
+现在船是在运动还是静止？
+去 A 点，并生成本次行驶实验报告
 有哪些可用航点？
 ```
 
@@ -210,15 +227,85 @@ Try:
 
 - `run_agent.sh` does not start ROS launch files. Start them in separate
   terminals.
-- `move_forward_short` publishes only `linear.x=0.2` once, waits about one
-  second, then publishes a zero Twist.
+- Default manual forward/backward requests without an explicit distance use
+  200 meters forward and 50 meters backward.
+- In this large scene, `前进一点` uses 80 meters and `往前多开一点` uses
+  800 meters, enough to place a goal beyond long obstacle rows in the waterway
+  when the current heading is suitable.
 - `move_forward_distance` and `move_backward_distance` do not drive thrusters
   directly. They read the current odometry pose, compute a target point ahead
   or behind the USV, and publish a `PoseStamped` goal to `/move_base_simple/goal`.
-- Relative distance commands are capped by `MAX_RELATIVE_GOAL_DISTANCE_M` in
-  `ros_interface_config.py`.
+- Relative distance commands are capped by `MAX_MANUAL_MOVE_DISTANCE_M` in
+  `ros_interface_config.py`; the current single manual movement limit is 1500 m.
+- Named waypoints from `WAYPOINTS` are trusted configuration. Free XY goals are
+  checked against `MAP_SAFE_BOUNDS` before publishing.
+- Relative forward/backward moves also check that the computed target remains
+  inside `MAP_SAFE_BOUNDS`. The current bounds are estimated from `nav.yaml`
+  and the Gazebo world file.
+- `move_forward_short` publishes only `linear.x=0.2` once, waits about one
+  second, then publishes a zero Twist. It is intended only for explicit short
+  `/cmd_vel` smoke tests, not normal manual forward commands.
 - `stop_usv_motion` currently publishes zero Twist to `/cmd_vel`.
+- Reports are generated only when the user explicitly asks to generate/save a
+  report, record the experiment, evaluate the run, or analyze the result.
+- Navigation reports are saved under `ROSA_test/reports/`.
 - Do not expose direct thruster topics to the language model.
+
+## Suggested Acceptance Tests
+
+Natural-language motion:
+
+```text
+前进
+往前开
+直着往前开
+前进一点
+往前多开一点
+前进 200 米
+前进 1000 米
+倒退
+倒着开
+后退 50 米
+去 A 点
+去 B 点
+返回 dock
+停止
+停下
+别动
+急停
+```
+
+System health:
+
+```text
+帮我检查当前无人艇系统是否正常
+检查一下船的状态
+现在船是在运动还是静止？
+当前无人艇所有信息都给我看一下
+```
+
+On-demand reports:
+
+```text
+去 A 点
+去 A 点，并生成本次行驶实验报告
+返回 dock
+返回 dock，并记录本次实验
+去坐标 x=100 y=50，并帮我分析这次运行效果
+```
+
+## Scale Notes
+
+- Cora collision size from `cora.urdf.xacro`: about 12.21 m long, 3.58 m wide,
+  and 2.84 m high.
+- `usv_myworld.world` uses an ocean wave field with size 1000 x 1000 m.
+- `nav.yaml` uses a 4000 x 4192 image at 0.2 m/px, covering about
+  800 x 838.4 m from origin [-100, -100].
+- `MAP_SAFE_BOUNDS` is a conservative estimated union of the nav map and Gazebo
+  world coordinates: x=[-1050, 700], y=[-440, 738.4]. This includes the current
+  spawn area around x=-950 and the nav map's positive coordinate area. If
+  RViz/Gazebo coordinates differ in your run, adjust this value in
+  `ros_interface_config.py`.
 
 ## Future Integration Point
 
